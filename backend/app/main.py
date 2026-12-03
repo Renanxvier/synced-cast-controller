@@ -1,0 +1,85 @@
+from pathlib import Path
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from app.obs_client import OBSController
+
+app = FastAPI(title="SyncedCast Controller API", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+obs_controller = OBSController()
+
+
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: list[WebSocket] = []
+
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: dict):
+        for connection in self.active_connections:
+            await connection.send_json(message)
+
+
+manager = ConnectionManager()
+
+
+@app.get("/api/status")
+def get_system_status():
+    try:
+        return obs_controller.get_status()
+    except Exception as e:
+        raise HTTPException(
+            status_code=503, detail=f"Erro ao conectar no OBS: {str(e)}")
+
+
+@app.post("/api/scenes/{scene_name:path}")
+async def switch_scene(scene_name: str):
+    try:
+        active_scene = obs_controller.set_scene(scene_name)
+        await manager.broadcast({"event": "scene_changed", "scene": active_scene})
+        return {"status": "ok", "active_scene": active_scene}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/audio/{input_name:path}/toggle")
+async def toggle_audio_mute(input_name: str):
+    try:
+        is_muted = obs_controller.toggle_mute(input_name)
+        await manager.broadcast({
+            "event": "audio_changed",
+            "input": input_name,
+            "muted": is_muted
+        })
+        return {"status": "ok", "input": input_name, "muted": is_muted}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        while True:
+            data = await websocket.receive_json()
+            await manager.broadcast(data)
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+
+# Serve a pasta frontend diretamente em http://localhost:8000
+FRONTEND_DIR = Path(__file__).resolve().parent.parent.parent / "frontend"
+if FRONTEND_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR),
+              html=True), name="frontend")

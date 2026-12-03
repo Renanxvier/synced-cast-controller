@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+obsws-python
+python-dotenv
+pytest
+httpx

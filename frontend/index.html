@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncedCast Controller | SyncedCorp</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <span class="dot" id="ws-status"></span>
+            <h1>SyncedCast <span>Controller</span></h1>
+        </div>
+        <div class="badges">
+            <span class="badge" id="mode-badge">Conectando...</span>
+            <span class="badge live-timer" id="live-clock">00:00:00</span>
+        </div>
+    </header>
+
+    <main class="dashboard">
+        <!-- Coluna 1: Cenas e Áudio -->
+        <section class="panel">
+            <h2>🎬 Switcher de Cenas</h2>
+            <div class="grid-buttons" id="scenes-grid"></div>
+
+            <h2 class="mt-2">🎙️ Mixer de Áudio</h2>
+            <div class="grid-buttons" id="audio-grid"></div>
+        </section>
+
+        <!-- Coluna 2: Roteiro e Cronômetro de Bloco -->
+        <section class="panel">
+            <div class="panel-header">
+                <h2>📋 Roteiro & Cronômetro</h2>
+                <div class="timer-controls">
+                    <span id="block-timer" class="countdown">05:00</span>
+                    <button class="btn-small" onclick="toggleTimer()" id="btn-timer">Iniciar</button>
+                    <button class="btn-small btn-ghost" onclick="resetTimer()">Zerar</button>
+                </div>
+            </div>
+
+            <div class="rundown-form">
+                <input type="text" id="topic-input" placeholder="Novo tópico da live (ex: Gameplay Ranked)...">
+                <input type="number" id="minutes-input" value="15" min="1" max="180" title="Minutos">
+                <button class="btn-add" onclick="addTopic()">+ Adicionar</button>
+            </div>
+
+            <ul class="rundown-list" id="rundown-list"></ul>
+        </section>
+    </main>
+
+    <footer>
+        SyncedCast Controller • Desenvolvido por SyncedCorp
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
