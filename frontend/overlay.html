@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>SyncedCast Alert Overlay</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            height: 100vh;
+        }
+
+        .alert-box {
+            margin-top: 60px;
+            background: rgba(13, 17, 23, 0.94);
+            border: 2px solid #8957e5;
+            box-shadow: 0 0 25px rgba(137, 87, 229, 0.65);
+            border-radius: 14px;
+            padding: 20px 32px;
+            color: #f0f6fc;
+            text-align: center;
+            min-width: 380px;
+            max-width: 600px;
+            opacity: 0;
+            transform: translateY(-40px) scale(0.95);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .alert-box.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .platform-tag {
+            display: inline-block;
+            background: #8957e5;
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            margin-bottom: 10px;
+        }
+
+        .alert-user {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #58a6ff;
+            margin: 4px 0;
+        }
+
+        .alert-message {
+            font-size: 1.15rem;
+            color: #e6edf3;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div id="obs-alert" class="alert-box">
+        <div id="obs-platform" class="platform-tag">LIVEPIX</div>
+        <div id="obs-user" class="alert-user">Viewer_Synced</div>
+        <div id="obs-message" class="alert-message">Salve na live!</div>
+    </div>
+
+    <script>
+        const WS_URL = `ws://${window.location.hostname || "localhost"}:8000/ws`;
+        let hideTimeout;
+
+        function connectOverlay() {
+            const socket = new WebSocket(WS_URL);
+
+            socket.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                if (msg.event === "alert_triggered") {
+                    triggerOBSAlert(msg);
+                }
+            };
+
+            socket.onclose = () => setTimeout(connectOverlay, 2000);
+        }
+
+        function triggerOBSAlert(data) {
+            const box = document.getElementById("obs-alert");
+            const platEl = document.getElementById("obs-platform");
+
+            platEl.textContent = data.platform;
+            document.getElementById("obs-user").textContent = data.user;
+            document.getElementById("obs-message").textContent = data.message;
+
+            // Muda a cor da borda conforme a plataforma escolhida no celular
+            const colors = {
+                "LivePix": "#00d48a",
+                "Twitch": "#9146ff",
+                "YouTube": "#ff0000"
+            };
+            const accent = colors[data.platform] || "#8957e5";
+            box.style.borderColor = accent;
+            box.style.boxShadow = `0 0 25px ${accent}99`;
+            platEl.style.background = accent;
+
+            playChime();
+
+            clearTimeout(hideTimeout);
+            box.classList.add("show");
+            hideTimeout = setTimeout(() => {
+                box.classList.remove("show");
+            }, 5500);
+        }
+
+        function playChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(523.25, ctx.currentTime); // Dó5
+                osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.12); // Mi5
+                osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.24); // Sol5
+                gain.gain.setValueAtTime(0.25, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.6);
+            } catch (e) {}
+        }
+
+        connectOverlay();
+    </script>
+</body>
+</html>

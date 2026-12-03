@@ -13,39 +13,72 @@
             <h1>SyncedCast <span>Controller</span></h1>
         </div>
         <div class="badges">
+            <span class="badge" id="stream-live-badge">OFFLINE</span>
             <span class="badge" id="mode-badge">Conectando...</span>
             <span class="badge live-timer" id="live-clock">00:00:00</span>
         </div>
     </header>
 
+    <div id="alert-banner" class="alert-banner hidden"></div>
+
     <main class="dashboard">
-        <!-- Coluna 1: Cenas e Áudio -->
+        <!-- Coluna 1: Cenas e Mixer com Slider -->
         <section class="panel">
             <h2>🎬 Switcher de Cenas</h2>
             <div class="grid-buttons" id="scenes-grid"></div>
 
-            <h2 class="mt-2">🎙️ Mixer de Áudio</h2>
-            <div class="grid-buttons" id="audio-grid"></div>
+            <h2 class="mt-2">🎚️ Mixer de Áudio & Volume</h2>
+            <div class="audio-list" id="audio-grid"></div>
         </section>
 
-        <!-- Coluna 2: Roteiro e Cronômetro de Bloco -->
+        <!-- Coluna 2: Controle de Transmissão, Metadados e Alertas -->
         <section class="panel">
-            <div class="panel-header">
-                <h2>📋 Roteiro & Cronômetro</h2>
-                <div class="timer-controls">
-                    <span id="block-timer" class="countdown">05:00</span>
-                    <button class="btn-small" onclick="toggleTimer()" id="btn-timer">Iniciar</button>
-                    <button class="btn-small btn-ghost" onclick="resetTimer()">Zerar</button>
+            <h2>📡 Controle de Transmissão</h2>
+            <div class="stream-box">
+                <button id="btn-stream-main" class="btn-stream start" onclick="requestStreamConfirmation()">
+                    🔴 Começar Live
+                </button>
+
+                <div id="stream-confirm-box" class="confirm-box hidden">
+                    <span id="confirm-text">Tem certeza que deseja iniciar a live?</span>
+                    <div class="confirm-actions">
+                        <button id="btn-confirm-yes" class="btn-confirm-yes" onclick="executeStreamAction()">Sim, Confirmar</button>
+                        <button class="btn-confirm-no" onclick="cancelStreamConfirmation()">Cancelar</button>
+                    </div>
+                </div>
+
+                <button id="btn-save-replay" class="btn-replay" onclick="saveReplayClip()">
+                    🎬 Clipar Jogada (Salvar Replay)
+                </button>
+                <span id="replay-feedback" class="meta-feedback"></span>
+            </div>
+
+            <h2 class="mt-2">📝 Informações da Live</h2>
+            <div class="meta-controls">
+                <input type="text" id="stream-title" placeholder="Título da transmissão...">
+                <textarea id="stream-description" rows="3" placeholder="Descrição da live..."></textarea>
+                <input type="text" id="stream-topic" placeholder="Tópico / Jogo (ex: Counter-Strike, Just Chatting)...">
+                <div class="meta-footer">
+                    <button class="btn-save-meta" onclick="saveStreamMetadata()">💾 Aplicar Informações</button>
+                    <span id="meta-feedback" class="meta-feedback"></span>
                 </div>
             </div>
 
-            <div class="rundown-form">
-                <input type="text" id="topic-input" placeholder="Novo tópico da live (ex: Gameplay Ranked)...">
-                <input type="number" id="minutes-input" value="15" min="1" max="180" title="Minutos">
-                <button class="btn-add" onclick="addTopic()">+ Adicionar</button>
+            <h2 class="mt-2">🔔 Simulador de Alertas</h2>
+            <div class="alert-controls">
+                <div class="alert-inputs">
+                    <select id="alert-platform">
+                        <option value="LivePix">💸 LivePix (PIX)</option>
+                        <option value="Twitch">💜 Twitch Follow/Sub</option>
+                        <option value="YouTube">❤️ YouTube SuperChat</option>
+                    </select>
+                    <input type="text" id="alert-user" placeholder="Nome (ex: Renan)" value="Viewer_Synced">
+                </div>
+                <input type="text" id="alert-msg" placeholder="Mensagem do alerta..." value="Salve na live! Testando o deck.">
+                <div class="alert-btns">
+                    <button class="btn-alert" onclick="triggerTestAlert()">🚀 Disparar Alerta Teste</button>
+                </div>
             </div>
-
-            <ul class="rundown-list" id="rundown-list"></ul>
         </section>
     </main>
 
